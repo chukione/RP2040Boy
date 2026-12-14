@@ -1,3 +1,9 @@
+
+
+https://github.com/user-attachments/assets/8248e9cb-808a-4efc-9103-20e843a59807
+
+
+
 # ~~Arduino~~RP2040boy
 ~~Official~~ ArduinoBoy port to RP2040 uC, its cheapear than a avr uC, it have so much more ram than a avr. The available boards come with megabytes of flash space, making ideal to use a oled display instead of the leds array.
 
