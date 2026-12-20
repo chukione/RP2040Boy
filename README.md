@@ -25,13 +25,16 @@ Recent fixes:
 
 I normally use Linux; the dependencies and the Pico toolchain are installed automatically in VS Code with the PlatformIO extension, but on Windows you need to enable long paths in both Git and Windows as described [here](https://arduino-pico.readthedocs.io/en/latest/platformio.html#important-steps-for-windows-users-before-installing). In the Arduino IDE, you need to add the Earle Philhower core as described [here](https://learn.adafruit.com/rp2040-arduino-with-the-earlephilhower-core/installing-the-earlephilhower-core); you also need to add the U8g2 library and the FortySevenEffects MIDI library, and select the TinyUSB USB stack in the menu.
 
-![rp2040boy_case](/schematic/20240731_121222.jpg)
-![rp2040boy_pcb](/schematic/20240726_083734.jpg)
-![rp2040boy](/schematic/20240712_131640.jpg)
+<p align="center">
+  <img src="/schematic/20240731_121222.jpg" alt="rp2040boy_case" width="48%" />
+  <img src="/schematic/20240726_083734.jpg" alt="rp2040boy_pcb" width="48%" />
+</p>
+<p align="center">
+  <img src="/schematic/20240712_131640.jpg" alt="rp2040boy" width="48%" />
+  <img src="/schematic/rp2040boy_schematic.png" alt="schematic" width="48%" />
+</p>
 
-![schematic](/schematic/rp2040boy_schematic.png)
-
-
+---
 
 Repository for serial MIDI communication to the Nintendo Gameboy.
 
