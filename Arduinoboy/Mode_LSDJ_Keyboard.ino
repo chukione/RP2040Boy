@@ -21,6 +21,9 @@ void modeLSDJKeyboardSetup()
  #ifdef USE_TEENSY
   usbMIDI.setHandleRealTimeSystem(NULL);
  #endif
+ #ifdef USE_PICO
+  usbMidiClearRealtime(); //fixed clear realtime callbacks
+ #endif
   blinkMaxCount=1000;
 
   /* The stuff below makes sure the code is in the same state as LSDJ on reset / restart, mode switched, etc. */
@@ -251,7 +254,11 @@ void modeLSDJKeyboardMidiReceive()
                 playLSDJNote(0x90+memory[MEM_KEYBD_CH], usbMIDI.getData1(), usbMIDI.getData2());
             break;
             case 0xC0: // PG
+#ifdef USE_PICO
+                changeLSDJInstrument(0x90+memory[MEM_KEYBD_CH], usbMIDI.getData1()); //fixed channel match for PC
+#else
                 changeLSDJInstrument(0xC0+memory[MEM_KEYBD_CH], usbMIDI.getData1());
+#endif
             break;
             /*
             case 3: // CC

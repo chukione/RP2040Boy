@@ -1,5 +1,9 @@
 void ShowSelectedModeOled()
 {
+#ifdef USE_PICO
+        oledCore0Req = true; //fixed wait for core1 i2c
+        while (oledCore1Busy) { delay(1); }
+#endif
         switch (memory[MEM_MODE])
         {
         case 0:
@@ -141,5 +145,8 @@ void ShowSelectedModeOled()
                 break;
         }
         lastMode = memory[MEM_MODE];
+#ifdef USE_PICO
+        oledCore0Req = false; //fixed release i2c guard
+#endif
         delay(600);
 }

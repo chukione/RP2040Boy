@@ -22,6 +22,9 @@ void modeMidiGbSetup()
 #if defined(USE_TEENSY)
   usbMIDI.setHandleRealTimeSystem(NULL);
 #endif
+#ifdef USE_PICO
+  usbMidiClearRealtime(); //fixed clear realtime callbacks
+#endif
 
   blinkMaxCount = 1000;
   modeMidiGb();
@@ -349,13 +352,33 @@ void modeMidiGbUsbMidiReceive()
     midi_mode = 1;
     uint8_t ch = usbMIDI.getChannel() - 1;
     boolean send = false;
-    if (ch <= 5)
+    if (ch == memory[MEM_MGB_CH]) //fixed use MEM_MGB_CH 0..4 mapping
     {
+      ch = 0;
       send = true;
-      digitalWrite(PIN_LED, HIGH);
+    }
+    else if (ch == memory[MEM_MGB_CH + 1])
+    {
+      ch = 1;
+      send = true;
+    }
+    else if (ch == memory[MEM_MGB_CH + 2])
+    {
+      ch = 2;
+      send = true;
+    }
+    else if (ch == memory[MEM_MGB_CH + 3])
+    {
+      ch = 3;
+      send = true;
+    }
+    else if (ch == memory[MEM_MGB_CH + 4])
+    {
+      ch = 4;
+      send = true;
     }
     if (!send)
-      return;
+      continue; //fixed don't drop remaining packets in queue
     uint8_t s;
     switch (usbMIDI.getType())
     {

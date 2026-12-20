@@ -22,6 +22,12 @@ void modeNanoloopSetup()
 #ifdef USE_TEENSY
   usbMIDI.setHandleRealTimeSystem(usbMidiNanoloopRealtimeMessage);
 #endif
+#ifdef USE_PICO
+  usbMIDI.setHandleClock([]() { usbMidiNanoloopRealtimeMessage(0xF8); }); //fixed rp2040 realtime callbacks
+  usbMIDI.setHandleStart([]() { usbMidiNanoloopRealtimeMessage(0xFA); });
+  usbMIDI.setHandleContinue([]() { usbMidiNanoloopRealtimeMessage(0xFB); });
+  usbMIDI.setHandleStop([]() { usbMidiNanoloopRealtimeMessage(0xFC); });
+#endif
 
   blinkMaxCount=1000;
   modeNanoloopSync();
@@ -136,7 +142,7 @@ void usbMidiNanoloopRealtimeMessage(uint8_t message)
 
 void modeNanoloopUsbMidiReceive()
 {
-#if defined(USE_TEENSY) || defined(USE_PICO)
+#ifdef USE_TEENSY
     while(usbMIDI.read(memory[MEM_LSDJSLAVE_MIDI_CH]+1)) {
         switch(usbMIDI.getType()) {
             case 0x90: // note on
@@ -154,6 +160,13 @@ void modeNanoloopUsbMidiReceive()
             case 6: // PB
             break;
             */
+        }
+    }
+#endif
+#ifdef USE_PICO
+    while(usbMIDI.read()) { //fixed unfiltered read so realtime callbacks fire
+        if (usbMIDI.getChannel() == (memory[MEM_LSDJSLAVE_MIDI_CH] + 1) && usbMIDI.getType() == 0x90 && usbMIDI.getData2() > 0) {
+            getSlaveSyncEffect(usbMIDI.getData1());
         }
     }
 #endif

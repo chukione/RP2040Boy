@@ -223,6 +223,7 @@ Adafruit_USBD_MIDI usb_midi;
 // Create a new instance of the Arduino MIDI Library,
 // and attach usb_midi as the transport.
 MIDI_CREATE_INSTANCE(Adafruit_USBD_MIDI, usb_midi, usbMIDI);
+void usbMidiClearRealtime(); //fixed prototype for mode setups
 
 #define GB_SET(bit_cl, bit_out, bit_in) \
   digitalWriteFast(D26, bit_cl);        \
@@ -473,12 +474,25 @@ void setup()
  */
 #ifdef OLED
 #ifdef USE_PICO
-  usb_midi.setStringDescriptor("picoBoy MIDI");
+  // Custom USB descriptors so lsusb and ALSA/PipeWire MIDI list "RP2040Boy" instead of "Pico"
+  TinyUSBDevice.setID(0xF055, 0x2040);
+  TinyUSBDevice.setManufacturerDescriptor("RP2040Boy");
+  TinyUSBDevice.setProductDescriptor("RP2040Boy");
+  usb_midi.setStringDescriptor("RP2040Boy MIDI");
   usbMIDI.begin(MIDI_CHANNEL_OMNI);
-  unsigned long time_now = 0;
-  time_now = millis();
-  while (millis() < time_now + 2000) //2 seconds to mount TinyUSB device
+
+  // Force clean re-enumeration if TinyUSB already mounted with default descriptors before setup()
+  if (TinyUSBDevice.mounted())
   {
+    TinyUSBDevice.detach();
+    delay(100);
+    TinyUSBDevice.attach();
+  }
+
+  unsigned long time_now = millis();
+  while (!TinyUSBDevice.mounted() && (millis() - time_now < 2000)) // wait up to 2s to mount TinyUSB
+  {
+    delay(1);
   }
   if (TinyUSBDevice.mounted())
   {
@@ -629,16 +643,20 @@ void loop()
 }
 #ifdef USE_PICO // draw data with core2 on rp2040 because u8g2 draw too slow on the i2c display
 #include "midi_values.h"
+volatile bool oledCore0Req = false;  //fixed core0/core1 i2c guard
+volatile bool oledCore1Busy = false; //fixed core0/core1 i2c guard
 void setup1()
 {
 }
 void loop1()
 {
-  if (memory[MEM_MODE] == 4)
+  if (memory[MEM_MODE] == 4 && !oledCore0Req)
   { // for now only draw info for mGB mode
 
-    while (uint32_t mididata = rp2040.fifo.pop())
+    while (rp2040.fifo.available() && !oledCore0Req) //fixed non-blocking check + i2c guard
     {
+      uint32_t mididata = rp2040.fifo.pop();
+      oledCore1Busy = true;
       byte message_type = (mididata & 0x000000ff);
       byte channel = (mididata & 0x0000ff00) >> 8;
       byte data1 = (mididata & 0x00ff0000) >> 16;
@@ -669,12 +687,12 @@ void loop1()
         u8g2.print("mGB");
         break;
       case 5:
+        u8g2.setCursor(5, 20); //fixed setCursor before print
         u8g2.print("LSDJ MAP");
-        u8g2.setCursor(5, 20);
         break;
       case 6:
+        u8g2.setCursor(5, 20); //fixed setCursor before print
         u8g2.print("LSDJ MIDI");
-        u8g2.setCursor(5, 20);
         break;
       }
       if (midi_mode == 0)
@@ -698,6 +716,7 @@ void loop1()
       u8g2.print("channel: ");
       u8g2.print(channel, DEC);
       u8g2.sendBuffer();
+      oledCore1Busy = false;
     }
   }
 }

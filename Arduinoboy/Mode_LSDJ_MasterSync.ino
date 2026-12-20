@@ -22,6 +22,9 @@ void modeLSDJMasterSyncSetup()
   #ifdef USE_TEENSY
   usbMIDI.setHandleRealTimeSystem(NULL);
   #endif
+  #ifdef USE_PICO
+  usbMidiClearRealtime(); //fixed clear realtime callbacks
+  #endif
 
   countSyncTime=0;
   blinkMaxCount=1000;
@@ -76,7 +79,11 @@ void checkActions()
 boolean checkLSDJStopped()
 {
   countClockPause++;                            //Increment the counter
+#ifdef USE_PICO
+  if(countClockPause > 160000) {                //fixed rp2040 stop timeout
+#else
   if(countClockPause > 16000) {                 //if we've reached our waiting period
+#endif
     if(sequencerStarted) {
       readgbClockLine=false;
       countClockPause = 0;                      //reset our clock
@@ -119,7 +126,7 @@ void sendMidiClockSlaveFromLSDJ()
       usbMIDI.sendRealTime(0xFA);
 #endif
 #ifdef USE_PICO
-      usbMIDI.sendNoteOn(memory[MEM_LSDJMASTER_MIDI_CH] + 1, readGbSerialIn, 0x7F);
+      usbMIDI.sendNoteOn(readGbSerialIn, 0x7F, memory[MEM_LSDJMASTER_MIDI_CH] + 1); //fixed arg order (note, vel, ch)
       usbMIDI.sendRealTime((midi::MidiType)0xFA);
 #endif
 #ifdef USE_LEONARDO

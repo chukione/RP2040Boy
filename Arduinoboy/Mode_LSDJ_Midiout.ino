@@ -22,6 +22,9 @@ void modeLSDJMidioutSetup()
 #ifdef USE_TEENSY
   usbMIDI.setHandleRealTimeSystem(NULL);
 #endif
+#ifdef USE_PICO
+  usbMidiClearRealtime(); //fixed clear realtime callbacks
+#endif
 
   countGbClockTicks = 0;
   lastMidiData[0] = -1;
@@ -295,15 +298,26 @@ boolean getIncommingSlaveByte()
   GB_SET(0, 0, 0);
   delayMicroseconds(midioutBitDelay);
   GB_SET(1, 0, 0);
+#ifdef USE_PICO
+  delayMicroseconds(10); //fixed rp2040 level-shifter rise time
+#else
   delayMicroseconds(2);
+#endif
   if (digitalRead(pinGBSerialIn))
   {
     incomingMidiByte = 0;
     for (countClockPause = 0; countClockPause != 7; countClockPause++)
     {
       GB_SET(0, 0, 0);
+#ifdef USE_PICO
+      delayMicroseconds(8); //fixed rp2040 clock low pulse
+#else
       delayMicroseconds(2);
+#endif
       GB_SET(1, 0, 0);
+#ifdef USE_PICO
+      delayMicroseconds(8); //fixed rp2040 level-shifter rise time before read
+#endif
       incomingMidiByte = (incomingMidiByte << 1) + digitalRead(pinGBSerialIn);
       delayMicroseconds(2);
     }

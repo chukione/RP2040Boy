@@ -21,6 +21,12 @@ void modeLSDJMapSetup()
  #ifdef USE_TEENSY
   usbMIDI.setHandleRealTimeSystem(usbMidiLSDJMapRealtimeMessage);
  #endif
+ #ifdef USE_PICO
+  usbMIDI.setHandleClock([]() { usbMidiLSDJMapRealtimeMessage(0xF8); }); //fixed rp2040 realtime callbacks
+  usbMIDI.setHandleStart([]() { usbMidiLSDJMapRealtimeMessage(0xFA); });
+  usbMIDI.setHandleContinue([]() { usbMidiLSDJMapRealtimeMessage(0xFB); });
+  usbMIDI.setHandleStop([]() { usbMidiLSDJMapRealtimeMessage(0xFC); });
+ #endif
   blinkMaxCount=1000;
   modeLSDJMap();
 }

@@ -26,7 +26,7 @@ void usbMidiSendThreeByteMessage(uint8_t b1, uint8_t b2, uint8_t b3)
 {
     uint8_t channel = (b1 & 0x0F) + 1;
 
-    switch (midiData[0] & 0xF0)
+    switch (b1 & 0xF0) //fixed use b1 instead of global midiData[0]
     {
     case 0x80:
         usbMIDI.sendNoteOff(b2, b3, channel);
@@ -112,10 +112,25 @@ void usbMidiHandleSysEx(const uint8_t *data, uint16_t length, bool complete)
     }
 }
 
+#ifdef USE_PICO
+void usbMidiHandleSysExPico(byte *data, unsigned size) //fixed 2-arg callback wrapper
+{
+    usbMidiHandleSysEx(data, (uint16_t)size, true);
+}
+
+void usbMidiClearRealtime() //fixed clear realtime callbacks on mode switch
+{
+    usbMIDI.setHandleClock(NULL);
+    usbMIDI.setHandleStart(NULL);
+    usbMIDI.setHandleContinue(NULL);
+    usbMIDI.setHandleStop(NULL);
+}
+#endif
+
 void usbMidiInit()
 {
 #ifdef USE_PICO
-    usbMIDI.setHandleSystemExclusive((midi::SystemExclusiveCallback)usbMidiHandleSysEx);
+    usbMIDI.setHandleSystemExclusive(usbMidiHandleSysExPico); //fixed match 2-arg signature
 #else
     usbMIDI.setHandleSysEx(usbMidiHandleSysEx);
 #endif

@@ -5,19 +5,29 @@ https://github.com/user-attachments/assets/8248e9cb-808a-4efc-9103-20e843a59807
 
 
 # ~~Arduino~~RP2040boy
-~~Official~~ ArduinoBoy port to RP2040 uC, its cheapear than a avr uC, it have so much more ram than a avr. The available boards come with megabytes of flash space, making ideal to use a oled display instead of the leds array.
+~~Official~~ Arduinoboy port to the RP2040 MCU: it's cheaper than an AVR MCU and has much more RAM than an AVR. The available boards come with megabytes of flash space, making it ideal to use an OLED display instead of the LED array.
 
-On the breadboard photo, im using a transistor and a led, but is removed on the schematic because is a non sense. In original code (what i left untouched), the optoisolator is powered without condition on setup() 
+In the breadboard photo, I'm using a transistor and an LED, but they were removed from the schematic because they are unnecessary. In the original code (which I left untouched), the optoisolator is powered unconditionally in `setup()`.
 
-USB midi with TynyUSB lib, and serial midi work.
+USB MIDI with the TinyUSB library and Serial MIDI both work.
 
-At the moment, the only tested mode is mGB. LSJD midiout via usb is broken (serial must work, but its disabled.)
+At the moment, the only tested mode is mGB. I just fixed a bunch of RP2040 / USB MIDI issues across the other modes and re-enabled LSDJ MIDIOUT, still need to test them on real hardware.
 
-I normaly use linux, the dependencies and the pico toolchain is installed automacally on vscode with platformio extension, but on windows, you need to enable long paths on both git, and windows as described [here](https://arduino-pico.readthedocs.io/en/latest/platformio.html#important-steps-for-windows-users-before-installing). On arduino ide, you need to add the Earle Philhower core as described [here](https://learn.adafruit.com/rp2040-arduino-with-the-earlephilhower-core/installing-the-earlephilhower-core), also need to add the u8g2 library and the forty seven effects midi library and select the tinyusb usb stack on the menu.
+Recent fixes:
+* Custom USB VID/PID and descriptors so it shows up as `RP2040Boy` instead of `Raspberry Pi Pico`.
+* Added missing USB MIDI realtime callbacks (Clock/Start/Continue/Stop) for LSDJ Slave Sync, LSDJ Map, and Nanoloop.
+* Fixed USB SysEx callback wrapper (FortySevenEffects MIDI takes 2 args, not 3).
+* Re-enabled LSDJ MIDIOUT and added microsecond delays in `getIncommingSlaveByte()` for the RP2040 + BSS138 level shifter rise time.
+* Fixed swapped args in `sendNoteOn` and stop timeout scaling for RP2040 in LSDJ Master Sync.
+* Fixed USB Program Change channel check in LSDJ Keyboard and proper 5-channel mapping in mGB.
+* Added a basic Core 0 / Core 1 guard so the OLED doesn't collide on I2C when switching modes.
+* Hardware note: if some specific keys fail on DIN-5 MIDI IN, add a 4.7k–10k resistor between pin 7 and GND on the 6N138.
 
-![rp4020boy_case](/schematic/20240731_121222.jpg)
-![rp4020boy_pcb](/schematic/20240726_083734.jpg)
-![rp4020boy](/schematic/20240712_131640.jpg)
+I normally use Linux; the dependencies and the Pico toolchain are installed automatically in VS Code with the PlatformIO extension, but on Windows you need to enable long paths in both Git and Windows as described [here](https://arduino-pico.readthedocs.io/en/latest/platformio.html#important-steps-for-windows-users-before-installing). In the Arduino IDE, you need to add the Earle Philhower core as described [here](https://learn.adafruit.com/rp2040-arduino-with-the-earlephilhower-core/installing-the-earlephilhower-core); you also need to add the U8g2 library and the FortySevenEffects MIDI library, and select the TinyUSB USB stack in the menu.
+
+![rp2040boy_case](/schematic/20240731_121222.jpg)
+![rp2040boy_pcb](/schematic/20240726_083734.jpg)
+![rp2040boy](/schematic/20240712_131640.jpg)
 
 ![schematic](/schematic/rp2040boy_schematic.png)
 
@@ -36,7 +46,7 @@ Arduinoboy is software for the [Arduino hardware platform](http://arduino.cc) th
 * Accurate MIDI Sync, Start and Stop commands.
 * Push Button selector sets the sync/state modes [(7 modes available)](#modes-details)
 * [mGB](https://github.com/trash80/mGB)
- Mode: Full MIDI in support across all Gameboy Channels, including a unique "poly" mode allows you to play your Game Boy like a synthesizer. 
+ Mode: Full MIDI in support across all Gameboy channels, including a unique "poly" mode that allows you to play your Game Boy like a synthesizer.
 * Midi Out Doubles as a Midi Thru
 * "Filtering" data for only sync messages, no dedicated MIDI line required.
 * Can be powered by the Game Boy's gamelink port.
@@ -94,7 +104,7 @@ _PC Keyboard mode midi note map_
 * 45 - `A-1` Table Up
 * 46 - `A#1` Table Down
 * 47 - `B-1` Cue Table
-* 48+ - Notes from this note up will accept midi in from an external keyboard or sequencer and allow you to play the notes`C-2 to C-8`.  
+* 48+ - Notes from this note up will accept midi in from an external keyboard or sequencer and allow you to play the notes `C-2 to C-8`.
 * Midi Program Change messages will select from instrument table
 * Default Midi channel is 16. You can set this in the top of the main source file in the archive, or via the [Max Pat editor](#max).
 
@@ -106,7 +116,7 @@ Sync [Nanoloop.](http://www.nanoloop.com/) to external midi clock signals sent t
 In Nanoloop, the sync mode should be set to `slave`.
 
 #### Mode 5 Full MIDI with mGB
-[mGB](https://github.com/trash80/mGB) is a Gameboy cartridge program (You need a Flash Cart and Transfer hardware) That enables the Gameboy to act as a MIDI supported sound module that allows full control of the Game Boy sound hardware. 
+[mGB](https://github.com/trash80/mGB) is a Gameboy cartridge program (you need a Flash Cart and transfer hardware) that enables the Gameboy to act as a MIDI-supported sound module with full control of the Game Boy sound hardware.
 
 It works with the old DMG Gameboy as well as GBC/GBA.
 
@@ -121,7 +131,7 @@ In LSDJ the `sync` mode should be set to `MI.MAP`.
 Each of the 4 gameboy channels send MIDI data on 4 midi channels by the use of effects commands:
 
 * `Nxx` - Sends a MIDI Note - Absolute to the value placed in the effect. N00 sends note off, `N01`-`N6F` send midi notes 1 to 112.
-* `Qxx` - Sends a [MIDI Note](http://www.electronics.dit.ie/staff/tscarff/Music_technology/midi/midi_note_numbers_for_octaves.htm) relative to the current channel's pitch. The effect value is a offset. so `Q0C` in `PU1` would send a note 1 octave higher than what `PU1` is currently playing. This is useful as a table command to track midi notes as normal notes in the sequencer.
+* `Qxx` - Sends a [MIDI Note](http://www.electronics.dit.ie/staff/tscarff/Music_technology/midi/midi_note_numbers_for_octaves.htm) relative to the current channel's pitch. The effect value is an offset, so `Q0C` in `PU1` would send a note 1 octave higher than what `PU1` is currently playing. This is useful as a table command to track midi notes as normal notes in the sequencer.
 * `Xxx` - Sends a MIDI CC - By default in Arduinoboy the high nibble selects a CC#, and the low nibble sends a value `0-F` to `0-127`. This can be changed to allow just 1 midi CC with a range of `00`-`6F`, or 7 CCs with scaled or unscaled values.
 * `Yxx` - Sends a program/patch/preset change.
 
@@ -134,7 +144,7 @@ In LSDJ the `sync` mode should be set to `Midiout`.
 
 ## Max Editor
 ![Editor gui](https://github.com/trash80/Arduinoboy/raw/master/Editor/editor.png)
-[The Arduinoboy Editor for Max](https://github.com/trash80/Arduinoboy/tree/master/Editor) for PC/OSX machines is a gui editor that allows you to edit the various global midi settings of your arduinoboy without editing or flashing code, over midi. It used to required the now deprecated Max Runtime, but you can also run it using a demo of [Cycling '74's Max application](https://cycling74.com/downloads/)
+[The Arduinoboy Editor for Max](https://github.com/trash80/Arduinoboy/tree/master/Editor) for PC/OSX machines is a GUI editor that allows you to edit the various global midi settings of your arduinoboy without editing or flashing code, over midi. It used to require the now deprecated Max Runtime, but you can also run it using a demo of [Cycling '74's Max application](https://cycling74.com/downloads/)
 
 ### Maxpat Settings
 * `Midi In/Out`
@@ -147,15 +157,15 @@ Setting this will tell your arduinoboy what mode to boot into automatically. Thi
 * `mGB midi settings` - Map each incoming midi channel to a specific Gameboy channel in mGB.
 * `LSDJ Livesync/Livemap settings` - The midi channel Livesync/Livemap will listen to incoming midi commands from.
 * `LSDJ Midiout settings` - Here you can set the following:
-	* `Note midi channel` -  The channel each LSDJ channel will send it's midi note commands on.
-	* `CC midi channel` -  The channel each LSDJ channel will send it's Continuous Controller commands on.
+	* `Note midi channel` - The channel each LSDJ channel will send its midi note commands on.
+	* `CC midi channel` - The channel each LSDJ channel will send its Continuous Controller commands on.
 	* `CC 0` - The initial CC each channel will send. The type of data it will send is based on the next setting.
 	* `CC Mode` - Game Boys have limitations! You can either have arduinoboy send one CC with many values, or 7 with limited 8bit values. By default in Arduinoboy the high nibble selects a CC#, and the low nibble sends a value [0-F] to [0-127]. This can be changed to allow just 1 midi CC with a range of 00-6F, or 7 CCs with scaled or unscaled values.
-	* `CC Scaling ` - Set wether the 7 CCs are scaled or unscaled.
+	* `CC Scaling` - Set whether the 7 CCs are scaled or unscaled.
 
 
 ## Future Features & wishlist
-  * Build instructions, and a Arduino Shield
+  * Build instructions, and an Arduino Shield
 
 ## How To build an Arduinoboy
 ![ScreenShot](http://farm3.static.flickr.com/2229/2316803721_c22f9c2387.jpg)

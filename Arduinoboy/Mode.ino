@@ -29,8 +29,7 @@ void setMode()
   if (!memory[MEM_FORCE_MODE] && buttonDepressed)
   { // if the button is pressed
     memory[MEM_MODE]++; // increment the mode number
-    // if(memory[MEM_MODE] > (NUMBER_OF_MODES - 1)) memory[MEM_MODE]=0;  //if the mode is greater then 4 it will wrap back to 0
-    if(memory[MEM_MODE] > (NUMBER_OF_MODES - 2)) memory[MEM_MODE]=0;  //atm LSDJmidi is broken
+    if(memory[MEM_MODE] > (NUMBER_OF_MODES - 1)) memory[MEM_MODE]=0;  //fixed re-enable LSDJ midiout
 #if !defined(USE_DUE) && !defined(USE_PICO)
     if (!memory[MEM_FORCE_MODE])
       EEPROM.write(MEM_MODE, memory[MEM_MODE]); // write mode to eeprom if we arnt forcing a mode in the config
