@@ -34,6 +34,8 @@ I normally use Linux; the dependencies and the Pico toolchain are installed auto
   <img src="/schematic/rp2040boy_schematic.png" alt="schematic" width="48%" />
 </p>
 
+## **Original README:**
+
 ---
 
 Repository for serial MIDI communication to the Nintendo Gameboy.
